@@ -63,7 +63,7 @@
         "url": "https://eda.bz",
         "image": "https://eda.bz/img/app/og-image.jpg",
         "logo": "https://eda.bz/img/app/icon-512.png",
-        "telephone": "+7 961 294-88-85",
+        "telephone": "+7 960 455-58-58",
         "email": "info@eda.bz",
         "foundingDate": "1998-05-05",
         "servesCuisine": "Домашняя кухня",
@@ -78,8 +78,8 @@
         "openingHoursSpecification": [{
             "@type": "OpeningHoursSpecification",
             "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
-            "opens": "10:00",
-            "closes": "22:00"
+            "opens": "08:00",
+            "closes": "18:00"
         }],
         "sameAs": ["https://t.me/BudZdorov_Cafe"]
     }
@@ -149,9 +149,9 @@
                     <svg class="ic ic-sun"><use href="#i-sun"/></svg>
                     <svg class="ic ic-moon"><use href="#i-moon"/></svg>
                 </button>
-                <a href="tel:+79612948885" class="btn btn-red btn-sm header-phone">
+                <a href="tel:+79604555858" class="btn btn-red btn-sm header-phone">
                     <svg class="ic"><use href="#i-phone"/></svg>
-                    <span>+7 (961) 294-88-85</span>
+                    <span>+7 (960) 455-58-58</span>
                 </a>
             </div>
         </div>
@@ -180,7 +180,7 @@
             </div>
 
             <div class="hero-content">
-                <span class="hero-chip open-status" data-open-status><i></i><b>Ежедневно 10:00–22:00</b></span>
+                <span class="hero-chip open-status" data-open-status><i></i><b>Ежедневно 8:00–18:00</b></span>
                 <!-- Логотип собирается из двух самостоятельных деталей (сборку ведёт main.js):
                      салфетка с приборами вылетает снизу справа, надпись въезжает справа и толкает её -->
                 <div class="hero-logo" id="heroLogo" role="img" aria-label="Будь Здоров">
@@ -524,7 +524,7 @@
 
                 <div class="contacts-grid">
                     <div class="contacts-card" data-reveal>
-                        <span class="open-status open-status-lg" data-open-status><i></i><b>Ежедневно 10:00–22:00</b></span>
+                        <span class="open-status open-status-lg" data-open-status><i></i><b>Ежедневно 8:00–18:00</b></span>
 
                         <ul class="contact-list">
                             <li>
@@ -534,11 +534,11 @@
                             </li>
                             <li>
                                 <span class="contact-ic"><svg class="ic"><use href="#i-phone"/></svg></span>
-                                <span class="contact-body"><small>Телефон</small><a href="tel:+79612948885">+7 (961) 294-88-85</a></span>
+                                <span class="contact-body"><small>Телефон</small><a href="tel:+79604555858">+7 (960) 455-58-58</a></span>
                             </li>
                             <li>
                                 <span class="contact-ic"><svg class="ic"><use href="#i-clock"/></svg></span>
-                                <span class="contact-body"><small>Время работы</small><span>Ежедневно с 10:00 до 22:00</span></span>
+                                <span class="contact-body"><small>Время работы</small><span data-hours="range">Ежедневно с 8:00 до 18:00</span><span class="contact-sub" data-hours="season">Летом (май – сентябрь) — до 19:00</span></span>
                             </li>
                             <li>
                                 <span class="contact-ic"><svg class="ic"><use href="#i-mail"/></svg></span>
@@ -547,7 +547,7 @@
                         </ul>
 
                         <div class="contact-actions">
-                            <a href="tel:+79612948885" class="btn btn-red btn-lg">
+                            <a href="tel:+79604555858" class="btn btn-red btn-lg">
                                 <svg class="ic"><use href="#i-phone"/></svg>
                                 Позвонить нам
                             </a>
@@ -605,7 +605,7 @@
                 <h4>Контакты</h4>
                 <p>344093, г. Ростов-на-Дону</p>
                 <p>ул. Днепропетровская, 50&#171;И&#187;</p>
-                <a href="tel:+79612948885">+7 (961) 294-88-85</a>
+                <a href="tel:+79604555858">+7 (960) 455-58-58</a>
                 <a href="mailto:info@eda.bz">info@eda.bz</a>
                 <a href="https://t.me/+79604555858" target="_blank" rel="noopener" class="footer-tg">
                     <svg class="ic"><use href="#i-telegram"/></svg>
@@ -614,8 +614,9 @@
             </div>
             <div class="footer-col">
                 <h4>Время работы</h4>
-                <p>Ежедневно</p>
-                <p>с 10:00 до 22:00</p>
+                <p>Ежедневно, без выходных</p>
+                <p data-hours="short">с 8:00 до 18:00</p>
+                <p class="footer-note" data-hours="season">Летом (май – сентябрь) — до 19:00</p>
             </div>
         </div>
         <div class="footer-bottom">

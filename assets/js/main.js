@@ -88,33 +88,54 @@
     });
     $$('[data-year]').forEach((el) => { el.textContent = now.getFullYear(); });
 
-    /* ---------- Open / closed status (время московское) ---------- */
-    const OPEN_MIN = 10 * 60;
-    const CLOSE_MIN = 22 * 60;
+    /* ---------- Время работы: зимой 8:00–18:00, летом 8:00–19:00 (время московское) ----------
+       Чтобы поменять часы или границы лета — правьте только HOURS. */
+    const HOURS = {
+        open: 8 * 60,                 // открываемся в 8:00
+        closeWinter: 18 * 60,         // зимой закрываемся в 18:00
+        closeSummer: 19 * 60,         // летом — в 19:00
+        summerFrom: 5, summerTo: 9,   // «лето» — с 1 мая по 30 сентября (номера месяцев)
+        seasonLabel: 'май – сентябрь',
+        winterLabel: 'октябрь – апрель',
+    };
+    const hm = (mins) => `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
     const statusEls = $$('[data-open-status]');
+    function moscowNow() {
+        const parts = new Intl.DateTimeFormat('ru-RU', {
+            timeZone: 'Europe/Moscow', month: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23'
+        }).formatToParts(new Date());
+        const get = (type) => +parts.find((p) => p.type === type).value;
+        return { month: get('month'), mins: get('hour') * 60 + get('minute') };
+    }
     function updateOpenStatus() {
-        let h, m;
-        try {
-            const parts = new Intl.DateTimeFormat('ru-RU', {
-                timeZone: 'Europe/Moscow', hour: 'numeric', minute: 'numeric', hourCycle: 'h23'
-            }).formatToParts(new Date());
-            h = +parts.find((p) => p.type === 'hour').value;
-            m = +parts.find((p) => p.type === 'minute').value;
-        } catch (e) { return; }
-        const mins = h * 60 + m;
-        const open = mins >= OPEN_MIN && mins < CLOSE_MIN;
+        let now;
+        try { now = moscowNow(); } catch (e) { return; }
+        const summer = now.month >= HOURS.summerFrom && now.month <= HOURS.summerTo;
+        const close = summer ? HOURS.closeSummer : HOURS.closeWinter;
+        const open = now.mins >= HOURS.open && now.mins < close;
+        const left = close - now.mins;
         let text;
-        if (open) text = CLOSE_MIN - mins <= 60 ? 'Открыто · закроемся в 22:00' : 'Открыто сейчас · до 22:00';
-        else text = mins < OPEN_MIN ? 'Закрыто · откроемся в 10:00' : 'Закрыто · откроемся завтра в 10:00';
+        if (open) text = left <= 60 ? `Открыто · закроемся через ${left} мин` : `Открыто сейчас · до ${hm(close)}`;
+        else text = now.mins < HOURS.open ? `Закрыто · откроемся в ${hm(HOURS.open)}` : `Закрыто · откроемся завтра в ${hm(HOURS.open)}`;
         statusEls.forEach((el) => {
             el.classList.toggle('is-open', open);
             el.classList.toggle('is-closed', !open);
+            el.classList.toggle('is-closing', open && left <= 60);
             const b = $('b', el);
-            if (b) b.textContent = text;
+            if (b && b.textContent !== text) b.textContent = text;
+        });
+        // часы в контактах и подвале — по текущему сезону, вторая строка — про другой сезон
+        const other = summer ? HOURS.closeWinter : HOURS.closeSummer;
+        const seasonText = summer ? `Зимой (${HOURS.winterLabel}) — до ${hm(other)}` : `Летом (${HOURS.seasonLabel}) — до ${hm(other)}`;
+        $$('[data-hours]').forEach((el) => {
+            const kind = el.dataset.hours;
+            if (kind === 'range') el.textContent = `Ежедневно с ${hm(HOURS.open)} до ${hm(close)}`;
+            if (kind === 'short') el.textContent = `с ${hm(HOURS.open)} до ${hm(close)}`;
+            if (kind === 'season') el.textContent = seasonText;
         });
     }
     updateOpenStatus();
-    setInterval(updateOpenStatus, 60 * 1000);
+    setInterval(updateOpenStatus, 30 * 1000);
 
     /* ---------- Scroll-driven bits (один rAF на кадр) ---------- */
     const header = $('#header');

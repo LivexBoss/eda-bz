@@ -1533,3 +1533,8 @@ ul { list-style: none; }
     .tracker .tracker-to .ic:first-child { opacity: 0; }
     .tracker .tracker-to .ic + .ic { opacity: 1; }
 }
+
+/* ---------- Время работы по сезонам (08.12.2026) ---------- */
+.open-status.is-closing i { background: #F59E0B; }
+.open-status.is-closing i::after { background: #F59E0B; }
+.footer-col .footer-note { font-size: 0.84rem; line-height: 1.5; opacity: 0.65; }
