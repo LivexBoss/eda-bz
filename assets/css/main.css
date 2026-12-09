@@ -23,6 +23,20 @@
     font-weight: 400; font-style: italic; font-display: swap;
 }
 
+/* Inter — со своего сервера (раньше грузился с Google Fonts): переменный, 400–700 */
+@font-face {
+    font-family: 'Inter';
+    src: url('../../fonts/Inter-cyrillic.woff2') format('woff2');
+    font-weight: 400 700; font-style: normal; font-display: swap;
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+    font-family: 'Inter';
+    src: url('../../fonts/Inter-latin.woff2') format('woff2');
+    font-weight: 400 700; font-style: normal; font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------- Tokens ---------- */
 :root {
     --brand-red: #E30016;
@@ -242,8 +256,8 @@ ul { list-style: none; }
 .open-status.is-closed i { background: var(--red); }
 
 /* ---------- Theme switch (View Transitions) ---------- */
-::view-transition-old(root),
-::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.vt-theme::view-transition-old(root),
+.vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* ---------- Scroll progress ---------- */
 .scroll-progress {
@@ -1538,3 +1552,158 @@ ul { list-style: none; }
 .open-status.is-closing i { background: #F59E0B; }
 .open-status.is-closing i::after { background: #F59E0B; }
 .footer-col .footer-note { font-size: 0.84rem; line-height: 1.5; opacity: 0.65; }
+
+/* ==========================================================================
+   Доработки 08.12.2026: карта-картинка, окно звонка с QR, «в контакты», фото из плитки
+   ========================================================================== */
+
+/* ---------- Карта: картинка до нажатия, живая карта — после ---------- */
+.contacts-map .map-facade,
+.contacts-map .map-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.map-facade { display: block; padding: 0; overflow: hidden; cursor: pointer; background: #F2EFEA; }
+.map-img {
+    width: 100%; height: 100%; object-fit: cover;
+    transform: scale(1.04);
+    transition: transform 1.2s var(--ease-out), filter 0.6s;
+}
+.contacts-map.visible .map-img { transform: none; }
+.map-facade:hover .map-img { transform: scale(1.03); }
+:root[data-theme="dark"] .map-img { filter: brightness(0.92) saturate(0.9); }
+
+/* метка кафе: падает сверху и пружинит, тень под ней «приземляется» */
+.map-pin {
+    position: absolute; left: 50%; top: 50%; z-index: 3;
+    width: 48px; height: 62px; margin: -62px 0 0 -24px;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 8px 10px rgba(120, 0, 10, 0.35));
+}
+.map-pin svg { width: 100%; height: 100%; overflow: visible; }
+.map-pin-body { fill: var(--brand-red); stroke: #fff; stroke-width: 2.5; }
+.map-pin-ic { position: absolute; left: 50%; top: 37.5%; width: 20px; height: 20px; transform: translate(-50%, -50%); }
+.map-pin-shadow {
+    position: absolute; left: 50%; bottom: -6px; width: 26px; height: 9px; margin-left: -13px;
+    border-radius: 50%; background: rgba(0, 0, 0, 0.28); filter: blur(2px);
+    z-index: -1;
+}
+.map-pin-shadow::after {
+    content: ''; position: absolute; inset: -6px -14px; border-radius: 50%;
+    border: 2px solid rgba(227, 0, 22, 0.55);
+    animation: pinPulse 2.4s var(--ease-out) 1.4s infinite;
+    opacity: 0;
+}
+.js .contacts-map .map-pin { opacity: 0; }
+.js .contacts-map.visible .map-pin { opacity: 1; animation: pinDrop 0.9s var(--ease-out) 0.35s backwards; }
+.js .contacts-map.visible .map-pin-shadow { animation: pinShadow 0.9s var(--ease-out) 0.35s backwards; }
+.map-facade:hover .map-pin { animation: pinHop 0.6s var(--ease-spring); }
+
+/* подпись — «бирка» на метке: перекрывает мелкую подпись Яндекса на картинке */
+.map-label {
+    position: absolute; left: calc(50% + 10px); top: calc(50% - 32px); z-index: 2;
+    display: flex; flex-direction: column; gap: 1px;
+    padding: 7px 14px 7px 20px; border-radius: 14px; text-align: left; white-space: nowrap;
+    background: rgba(255, 255, 255, 0.92); color: #221B17;
+    box-shadow: 0 8px 24px -8px rgba(60, 30, 10, 0.35);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.map-label b { font-size: 0.95rem; }
+.map-label small { font-size: 0.78rem; color: #7A6F67; }
+.js .contacts-map .map-label { opacity: 0; transform: translateX(-10px) scale(0.92); transform-origin: 0 100%; transition: opacity 0.5s, transform 0.6s var(--ease-spring); }
+.js .contacts-map.visible .map-label { opacity: 1; transform: none; transition-delay: 0.9s; }
+
+.map-cta {
+    position: absolute; right: 14px; bottom: 14px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 999px;
+    background: rgba(34, 27, 23, 0.82); color: #fff; font-weight: 600; font-size: 0.9rem;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.5);
+    transition: transform 0.3s var(--ease-out), background-color 0.3s;
+}
+.map-cta .ic { width: 16px; height: 16px; }
+.map-facade:hover .map-cta, .map-facade:focus-visible .map-cta { transform: translateY(-2px); background: var(--brand-red); }
+.map-copy {
+    position: absolute; left: 12px; bottom: 10px; z-index: 2;
+    font-size: 0.7rem; color: rgba(34, 27, 23, 0.6);
+    padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.7);
+}
+
+/* живая карта проявляется поверх картинки, когда загрузилась */
+.map-frame { opacity: 0; transition: opacity 0.6s ease; }
+.map-live .map-frame { opacity: 1; }
+.map-loading .map-cta { pointer-events: none; }
+.map-loading:not(.map-live) .map-cta::before {
+    content: ''; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
+    animation: spin 0.8s linear infinite;
+}
+.map-loading:not(.map-live) .map-cta .ic { display: none; }
+
+@keyframes pinDrop {
+    0% { transform: translateY(-120px) scaleY(1.08); opacity: 0; }
+    55% { transform: translateY(0) scaleY(1); opacity: 1; }
+    68% { transform: translateY(0) scale(1.12, 0.84); }
+    82% { transform: translateY(-10px) scale(0.96, 1.05); }
+    100% { transform: none; }
+}
+@keyframes pinShadow { 0% { transform: scale(0.3); opacity: 0; } 55% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } }
+@keyframes pinHop { 0%, 100% { transform: none; } 40% { transform: translateY(-12px) scaleY(1.04); } 70% { transform: scale(1.06, 0.92); } }
+@keyframes pinPulse { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.6); opacity: 0; } }
+
+/* ---------- «Сохранить в контакты» ---------- */
+.contact-save {
+    display: inline-flex; align-items: center; gap: 8px; align-self: center;
+    margin-top: 16px; padding: 6px 10px; border-radius: 10px;
+    font-size: 0.9rem; font-weight: 500; color: var(--muted);
+    transition: color 0.2s, background-color 0.2s;
+}
+.contact-save .ic { width: 17px; height: 17px; }
+.contact-save:hover { color: var(--red); background: var(--red-soft); }
+
+/* ---------- Окно «позвонить с компьютера» (Popover API) ---------- */
+.call-pop {
+    position: fixed; inset: auto; margin: 0;
+    width: min(400px, calc(100vw - 24px));
+    display: none; grid-template-columns: 128px 1fr; gap: 18px; align-items: center;
+    padding: 18px 20px 18px 18px; border: 1px solid var(--line); border-radius: 22px;
+    background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    transform-origin: var(--ox, 50%) var(--oy, 0);
+    opacity: 0; transform: scale(0.9) translateY(-6px);
+    transition: opacity 0.22s ease, transform 0.35s var(--ease-spring), overlay 0.35s allow-discrete, display 0.35s allow-discrete;
+}
+.call-pop:popover-open { display: grid; opacity: 1; transform: none; }
+@starting-style { .call-pop:popover-open { opacity: 0; transform: scale(0.9) translateY(-6px); } }
+.call-pop::backdrop { background: transparent; }
+.call-pop-qr {
+    padding: 10px; border-radius: 14px; background: #fff; color: #221B17;
+    border: 1px solid rgba(34, 27, 23, 0.08);
+}
+.call-pop-qr svg { width: 100%; height: auto; }
+.call-pop-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.call-pop-text small { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.call-pop-num { font-size: 1.2rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.call-pop-num:hover { color: var(--red); }
+.call-pop-text p { font-size: 0.84rem; line-height: 1.45; color: var(--ink-2); }
+.call-pop-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.call-pop-actions .btn { min-height: 36px; padding: 0.45em 0.95em; font-size: 0.85rem; }
+.call-pop-close { position: absolute; top: 6px; right: 6px; }
+
+/* ---------- Фото «вылетает» из плитки галереи (View Transitions) ---------- */
+.lightbox.morphing { animation: none; }
+::view-transition-group(lb-photo) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(lb-photo),
+::view-transition-new(lb-photo) { height: 100%; width: 100%; object-fit: cover; animation-duration: 0.35s; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.35s; }
+
+@media (max-width: 560px) {
+    .map-label { padding: 7px 12px 7px 18px; left: calc(50% + 6px); top: calc(50% - 22px); }
+    .map-label b { font-size: 0.88rem; }
+    .map-label small { display: none; }
+    .map-cta { right: 10px; bottom: 10px; padding: 9px 14px; font-size: 0.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .js .contacts-map .map-pin, .js .contacts-map .map-label { opacity: 1; transform: none; animation: none; }
+    .map-pin-shadow::after { animation: none; }
+    .call-pop { transition: none; }
+}
