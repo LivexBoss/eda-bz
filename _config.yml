@@ -1,0 +1,6 @@
+# GitHub Pages: служебные файлы репозитория не публикуются на сайте
+exclude:
+  - AGENTS.md
+  - CHANGELOG.md
+  - README.md
+  - docs

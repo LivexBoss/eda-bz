@@ -69,7 +69,9 @@
             const x = r.left + r.width / 2;
             const y = r.top + r.height / 2;
             const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+            root.classList.add('vt-theme'); // круг темы — только для этого перехода, у фото свой
             const vt = document.startViewTransition(() => applyTheme(next));
+            vt.finished.finally(() => root.classList.remove('vt-theme'));
             vt.ready.then(() => {
                 root.animate(
                     { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
@@ -676,12 +678,37 @@
             lbImg.classList.add(dir > 0 ? 'enter-next' : 'enter-prev');
         }
     }
+    // Фото «вылетает» из плитки галереи на весь экран и возвращается обратно (View Transitions API);
+    // где браузер этого не умеет — прежнее плавное появление
+    const canMorph = !!document.startViewTransition && !reduceMotion;
+    const VT_NAME = 'lb-photo';
+    const tileVisible = (i) => {
+        const r = gItems[i] && gItems[i].getBoundingClientRect();
+        return r && r.bottom > 0 && r.top < innerHeight;
+    };
     function openLightbox(i) {
         if (!lb || typeof lb.showModal !== 'function') return;
-        showImage(i);
-        lb.showModal();
-        document.body.style.overflow = 'hidden';
-        document.dispatchEvent(new CustomEvent('eda:lightbox', { detail: { open: true } }));
+        const open = () => {
+            showImage(i);
+            lb.showModal();
+            document.body.style.overflow = 'hidden';
+            document.dispatchEvent(new CustomEvent('eda:lightbox', { detail: { open: true } }));
+        };
+        // в переход отдаём саму плитку: она обрезана по скруглению, а фото внутри неё увеличено
+        const tileImg = gItems[i];
+        if (!canMorph || !tileImg) { open(); return; }
+        tileImg.style.viewTransitionName = VT_NAME;
+        lb.classList.add('morphing');
+        const vt = document.startViewTransition(async () => {
+            tileImg.style.viewTransitionName = '';
+            open();
+            lbImg.style.viewTransitionName = VT_NAME;
+            try { await lbImg.decode(); } catch (e) {}
+        });
+        vt.finished.finally(() => {
+            lbImg.style.viewTransitionName = '';
+            lb.classList.remove('morphing');
+        });
     }
     function closeLightbox() {
         if (!lb.open || lb.classList.contains('closing')) return;
@@ -692,6 +719,22 @@
             document.dispatchEvent(new CustomEvent('eda:lightbox', { detail: { open: false } }));
         };
         if (reduceMotion) { finish(); return; }
+        const tileImg = gItems[lbIndex];
+        if (canMorph && tileImg && tileVisible(lbIndex)) {
+            lbImg.style.viewTransitionName = VT_NAME;
+            lb.classList.add('morphing');
+            const vt = document.startViewTransition(() => {
+                lbImg.style.viewTransitionName = '';
+                finish();
+                tileImg.style.viewTransitionName = VT_NAME;
+            });
+            vt.finished.finally(() => {
+                tileImg.style.viewTransitionName = '';
+                lb.classList.remove('morphing');
+                lbImg.style.transform = '';
+            });
+            return;
+        }
         lb.classList.add('closing');
         lb.addEventListener('animationend', finish, { once: true });
     }
@@ -820,7 +863,79 @@
                 try { document.execCommand('copy'); } catch (err) {}
                 ta.remove();
             }
-            toast('Адрес скопирован');
+            toast(btn.dataset.copyMsg || 'Скопировано');
         });
     });
+
+    /* ---------- Карта: живой виджет Яндекса грузится только по нажатию ----------
+       До нажатия — лёгкая картинка карты (≈80 КБ вместо ≈3,5 МБ) с меткой кафе. На телефоне
+       картинка ещё и не перехватывает прокрутку страницы, как это делал виджет. */
+    const mapBox = $('[data-map-src]');
+    const mapFacade = mapBox && $('.map-facade', mapBox);
+    if (mapBox && mapFacade) {
+        // соединение с Яндексом — заранее, как только курсор над картой
+        const warm = () => {
+            if (mapBox._warm) return;
+            mapBox._warm = true;
+            ['https://yandex.ru', 'https://maps.yastatic.net', 'https://core-renderer-tiles.maps.yandex.ru'].forEach((href) => {
+                const l = document.createElement('link');
+                l.rel = 'preconnect'; l.href = href; l.crossOrigin = '';
+                document.head.appendChild(l);
+            });
+        };
+        mapFacade.addEventListener('pointerenter', warm, { once: true });
+        mapFacade.addEventListener('focus', warm, { once: true });
+        mapFacade.addEventListener('click', () => {
+            if (mapBox.classList.contains('map-loading')) return;
+            warm();
+            mapBox.classList.add('map-loading');
+            const frame = document.createElement('iframe');
+            frame.src = mapBox.dataset.mapSrc;
+            frame.title = 'Комбинат питания Будь Здоров на карте';
+            frame.allowFullscreen = true;
+            frame.className = 'map-frame';
+            frame.addEventListener('load', () => {
+                // плитки карты дорисовываются чуть позже события load — даём им мгновение
+                setTimeout(() => {
+                    mapBox.classList.add('map-live');
+                    setTimeout(() => mapFacade.remove(), 700);
+                }, 500);
+            }, { once: true });
+            mapBox.appendChild(frame);
+        });
+    }
+
+    /* ---------- «Позвонить» на компьютере: QR-код номера вместо пустой ссылки tel: ----------
+       С компьютера ссылка tel: обычно никуда не ведёт. Показываем окно: QR-код (навёл камеру
+       телефона — номер набран), «Скопировать» и «В контакты». На телефоне всё звонит как раньше. */
+    const callPop = $('#callPop');
+    const deskPointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (callPop && typeof callPop.showPopover === 'function') {
+        const placePop = (anchor) => {
+            const r = anchor.getBoundingClientRect();
+            const pw = callPop.offsetWidth;
+            const ph = callPop.offsetHeight;
+            const m = 12;
+            let left = Math.min(Math.max(r.left + r.width / 2 - pw / 2, m), innerWidth - pw - m);
+            let top = r.bottom + m;
+            let below = true;
+            if (top + ph > innerHeight - m) { top = r.top - ph - m; below = false; }
+            if (top < m) { top = Math.max(m, (innerHeight - ph) / 2); }
+            callPop.style.left = `${Math.round(left)}px`;
+            callPop.style.top = `${Math.round(top)}px`;
+            // окно «вырастает» из кнопки, на которую нажали
+            callPop.style.setProperty('--ox', `${Math.round(r.left + r.width / 2 - left)}px`);
+            callPop.style.setProperty('--oy', below ? '0px' : '100%');
+        };
+        document.addEventListener('click', (e) => {
+            const a = e.target.closest('a[href^="tel:"]');
+            if (!a || !deskPointer.matches || a.closest('#callPop')) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (callPop.matches(':popover-open')) callPop.hidePopover();
+            callPop.showPopover();
+            placePop(a);
+        });
+        window.addEventListener('resize', () => { if (callPop.matches(':popover-open')) callPop.hidePopover(); });
+    }
 })();
